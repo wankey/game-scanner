@@ -50,3 +50,20 @@
 4. 验证是否有本地缓存可提供必要身份信息，避免让已安装列表依赖网络。
 
 在完成这些核验前，不应仅根据 EXE 存在、默认目录存在或远端游戏列表新增临时安装检测逻辑。
+
+## 2026-12-11 复核
+
+国服（launcher_id `jGHBHlcOq1`）getGameConfigs / getGames 均 retcode 0，6 款 biz、exe_file_name 与上表一致；显示状态：`abc_cn`（崩坏：因缘精灵）为 `LAUNCHER_GAME_DISPLAY_STATUS_RESERVATION_ENABLED`，其余 5 款为 `AVAILABLE`。此快照写入 `src/hoyoplay/catalog.rs`。
+
+国际服（`sg-hyp-api.hoyoverse.com`，launcher_id `VYTpXlbWo8`，language=en-us）本次可访问，retcode 0（仅调研，未实现）：
+
+| biz | 名称 | exe_file_name | installation_dir |
+| --- | --- | --- | --- |
+| `hk4e_global` | Genshin Impact | GenshinImpact.exe | Genshin Impact game |
+| `hkrpg_global` | Honkai Star Rail | StarRail.exe | Star Rail Games |
+| `nap_global` | Zenless Zone Zero | ZenlessZoneZero.exe | ZenlessZoneZero Game |
+| `bh3_global` | Honkai Impact 3rd | BH3.exe | 5 条配置：Honkai Impact 3rd game / Houkai3rd game / Honkai Impact 3rd kr game / Honkai Impact 3 game / Honkai Impact 3rd asia game |
+| `hyg_global` | Petit Planet | PetitPlanet.exe | Petit Planet Game |
+| `abc_global` | Honkai Nexus Anima | NexusAnima.exe | NexusAnima game（预约中） |
+
+注意 `bh3_global` 一个 biz 对应 5 个区服配置（不同 game.id），biz 不能唯一标识国际服崩坏3 的一次安装。国际服本机注册表位置、config.ini 渠道值、gamedata 路径均未取得一手证据。

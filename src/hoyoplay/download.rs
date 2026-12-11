@@ -1,9 +1,10 @@
 //! Read-only unencrypted MMKV v3/v4 subset used by the observed gamedata.dat.
+//! Only keys requested by the caller (registered game biz) are decoded.
 //! Format references: Tencent/MMKV Core/{MMKVMetaInfo.hpp,MMKV_IO.cpp,MiniPBCoder.cpp,CodedInputData.cpp}.
 use crate::error::{Error, ErrorKind, Result};
 use serde::Deserialize;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     io::Read,
     path::{Path, PathBuf},
@@ -11,24 +12,42 @@ use std::{
 
 const LIMIT: u64 = 16 * 1024 * 1024;
 
+#[derive(Deserialize, Default)]
+struct InstallStatus {
+    #[serde(rename = "gameExeName", default)]
+    exe: Option<String>,
+}
+
+/// The launcher's current persisted record for one game biz.
 #[derive(Deserialize)]
-pub(super) struct Download {
+pub(super) struct Record {
     #[serde(rename = "gameBiz")]
     biz: String,
     #[serde(rename = "installPath")]
     path: PathBuf,
     downloading: bool,
+    #[serde(rename = "gameInstallStatus", default)]
+    status: InstallStatus,
 }
 
-impl Download {
-    pub(super) fn matches(&self, biz: &str, path: &Path) -> bool {
-        self.downloading
-            && self.biz == biz
+impl Record {
+    /// The record describes this registered installation (same biz and real directory).
+    pub(super) fn describes(&self, biz: &str, path: &Path) -> bool {
+        self.biz == biz
             && path
                 .canonicalize()
                 .ok()
                 .zip(self.path.canonicalize().ok())
                 .is_some_and(|(a, b)| a == b)
+    }
+
+    pub(super) fn downloading(&self, biz: &str, path: &Path) -> bool {
+        self.downloading && self.describes(biz, path)
+    }
+
+    /// Unvalidated launcher-configured executable name.
+    pub(super) fn exe(&self) -> Option<&str> {
+        self.status.exe.as_deref().filter(|exe| !exe.is_empty())
     }
 }
 
@@ -50,7 +69,7 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-pub(super) fn load(path: &Path) -> Result<HashMap<String, Download>> {
+pub(super) fn load(path: &Path, wanted: &HashSet<String>) -> Result<HashMap<String, Record>> {
     let crc_path = path.with_extension("dat.crc");
     for _ in 0..3 {
         // Read metadata on both sides; MMKV updates the size/checksum on each write.
@@ -58,7 +77,7 @@ pub(super) fn load(path: &Path) -> Result<HashMap<String, Download>> {
         let data = read(path, LIMIT)?;
         let after = read(&crc_path, 4096)?;
         if before == after {
-            if let Ok(records) = decode(&data, &after) {
+            if let Ok(records) = decode(&data, &after, wanted) {
                 return Ok(records);
             }
         }
@@ -105,7 +124,7 @@ impl<'a> Input<'a> {
     }
 }
 
-fn decode(data: &[u8], meta: &[u8]) -> Result<HashMap<String, Download>> {
+fn decode(data: &[u8], meta: &[u8], wanted: &HashSet<String>) -> Result<HashMap<String, Record>> {
     let version = uint32(meta, 4)?;
     if !(3..=4).contains(&version)
         || meta
@@ -156,9 +175,9 @@ fn decode(data: &[u8], meta: &[u8]) -> Result<HashMap<String, Download>> {
             values.insert(key, value);
         }
     }
-    let mut downloads = HashMap::new();
+    let mut records = HashMap::new();
     for (key, value) in values {
-        if super::catalog::find(key).is_none() {
+        if !wanted.contains(key) {
             continue;
         }
         let mut string = Input {
@@ -169,13 +188,13 @@ fn decode(data: &[u8], meta: &[u8]) -> Result<HashMap<String, Download>> {
         if string.pos != value.len() {
             return Err(invalid());
         }
-        let record: Download = serde_json::from_slice(json)?;
+        let record: Record = serde_json::from_slice(json)?;
         if record.biz != key {
             return Err(invalid());
         }
-        downloads.insert(key.to_owned(), record);
+        records.insert(key.to_owned(), record);
     }
-    Ok(downloads)
+    Ok(records)
 }
 
 #[cfg(test)]
@@ -211,6 +230,9 @@ mod tests {
         meta[28..32].copy_from_slice(&(payload.len() as u32).to_le_bytes());
         (data, meta)
     }
+    fn wanted() -> HashSet<String> {
+        HashSet::from(["hkrpg_cn".to_owned()])
+    }
     const ACTIVE: &str =
         r#"{"gameBiz":"hkrpg_cn","installPath":"F:\\Star Rail Game","downloading":true}"#;
     const PAUSED: &str =
@@ -220,12 +242,12 @@ mod tests {
     fn latest_value_wins_and_unused_tail_is_ignored() {
         let (mut data, meta) = snapshot(&[("hkrpg_cn", Some(ACTIVE)), ("hkrpg_cn", Some(PAUSED))]);
         data.extend_from_slice(ACTIVE.as_bytes());
-        assert!(!decode(&data, &meta).unwrap()["hkrpg_cn"].downloading);
+        assert!(!decode(&data, &meta, &wanted()).unwrap()["hkrpg_cn"].downloading);
     }
     #[test]
     fn tombstones_remove_old_downloads() {
         let (data, meta) = snapshot(&[("hkrpg_cn", Some(ACTIVE)), ("hkrpg_cn", None)]);
-        assert!(decode(&data, &meta).unwrap().is_empty());
+        assert!(decode(&data, &meta, &wanted()).unwrap().is_empty());
     }
     #[test]
     fn rejects_crc_size_future_flags_and_truncated_records() {
@@ -233,15 +255,15 @@ mod tests {
         for index in [0, 4, 28, 104] {
             let mut bad = meta.clone();
             bad[index] ^= 1;
-            assert!(decode(&data, &bad).is_err());
+            assert!(decode(&data, &bad, &wanted()).is_err());
         }
-        assert!(decode(&data[..data.len() - 1], &meta).is_err());
+        assert!(decode(&data[..data.len() - 1], &meta, &wanted()).is_err());
     }
 
     #[test]
     fn broken_latest_value_does_not_resurrect_old_download() {
         let (data, meta) = snapshot(&[("hkrpg_cn", Some(ACTIVE)), ("hkrpg_cn", Some("{}"))]);
-        assert!(decode(&data, &meta).is_err());
+        assert!(decode(&data, &meta, &wanted()).is_err());
     }
 
     #[test]
@@ -257,14 +279,41 @@ mod tests {
     #[test]
     fn download_must_match_game_and_real_path() {
         let dir = tempfile::tempdir().unwrap();
-        let record = Download {
+        let record = Record {
             biz: "nap_cn".into(),
             path: dir.path().into(),
             downloading: true,
+            status: InstallStatus::default(),
         };
-        assert!(record.matches("nap_cn", dir.path()));
-        assert!(!record.matches("hkrpg_cn", dir.path()));
+        assert!(record.downloading("nap_cn", dir.path()));
+        assert!(!record.downloading("hkrpg_cn", dir.path()));
         let other = tempfile::tempdir().unwrap();
-        assert!(!record.matches("nap_cn", other.path()));
+        assert!(!record.downloading("nap_cn", other.path()));
+        assert!(record.exe().is_none());
+    }
+
+    #[test]
+    fn only_requested_keys_are_decoded() {
+        // Unrequested keys may hold anything (settings, non-JSON); they must not fail the snapshot.
+        let (data, meta) = snapshot(&[("hkrpg_cn", Some(ACTIVE)), ("other_key", Some("not json"))]);
+        let records = decode(&data, &meta, &wanted()).unwrap();
+        assert_eq!(records.len(), 1);
+        assert!(decode(&data, &meta, &HashSet::new()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn launcher_executable_name_is_optional() {
+        // Field shape from docs/hoyoplay-downloading-evidence.json (hk4e_cn fragment).
+        const WITH_EXE: &str = r#"{"gameBiz":"hkrpg_cn","installPath":"F:\\Star Rail Game","downloading":false,"gameInstallStatus":{"enableBasePackage":"","gameExeName":"StarRail.exe","uapc":""}}"#;
+        let (data, meta) = snapshot(&[("hkrpg_cn", Some(WITH_EXE))]);
+        assert_eq!(
+            decode(&data, &meta, &wanted()).unwrap()["hkrpg_cn"].exe(),
+            Some("StarRail.exe")
+        );
+        let (data, meta) = snapshot(&[("hkrpg_cn", Some(ACTIVE))]);
+        assert_eq!(
+            decode(&data, &meta, &wanted()).unwrap()["hkrpg_cn"].exe(),
+            None
+        );
     }
 }

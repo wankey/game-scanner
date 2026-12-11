@@ -18,7 +18,7 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn committed(bytes: &[u8]) -> Result<bool> {
+fn committed(bytes: &[u8], sub_channels: &[&str]) -> Result<bool> {
     let text = std::str::from_utf8(bytes).map_err(|_| invalid("Invalid config encoding"))?;
     let mut general = false;
     let mut seen_general = false;
@@ -53,14 +53,32 @@ fn committed(bytes: &[u8]) -> Result<bool> {
     if version.len() > 128 || version.chars().any(char::is_control) {
         return Err(invalid("Invalid local version"));
     }
-    if values.get("channel") != Some(&"1") || values.get("sub_channel") != Some(&"1") {
+    if values.get("channel") != Some(&"1")
+        || !values
+            .get("sub_channel")
+            .is_some_and(|v| sub_channels.contains(v))
+    {
         return Err(invalid("Unsupported HoYoPlay installation channel"));
     }
     Ok(!version.is_empty())
 }
 
+/// A launcher-provided executable must be a bare `*.exe` file name, never a path.
+pub(super) fn plain_exe(name: &str) -> bool {
+    name.len() <= 255
+        && name.len() > ".exe".len()
+        && name.to_ascii_lowercase().ends_with(".exe")
+        && !name
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
+        && matches!(
+            Path::new(name).components().collect::<Vec<_>>().as_slice(),
+            [std::path::Component::Normal(_)]
+        )
+}
+
 /// Checks local committed metadata and the official configured file, not file integrity.
-pub(super) fn installed(root: &Path, exe: &str) -> Result<bool> {
+pub(super) fn installed(root: &Path, exe: &str, sub_channels: &[&str]) -> Result<bool> {
     let relative = Path::new(exe);
     if relative
         .components()
@@ -72,7 +90,7 @@ pub(super) fn installed(root: &Path, exe: &str) -> Result<bool> {
     let config = root.join("config.ini");
     for _ in 0..2 {
         let before = read(&config)?;
-        if !committed(&before)? {
+        if !committed(&before, sub_channels)? {
             return Ok(false);
         }
         let canonical_root = root.canonicalize()?;
