@@ -8,3 +8,5 @@ pub mod steam;
 pub mod ubisoft;
 pub mod wegame;
 pub mod hoyoplay;
+pub mod kurogames;
+pub mod hypergryph;

@@ -12,4 +12,6 @@ pub mod ubisoft;
 pub mod xbox;
 pub mod wegame;
 pub mod hoyoplay;
+pub mod kurogames;
+pub mod hypergryph;
 mod utils;

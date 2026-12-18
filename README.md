@@ -33,6 +33,8 @@ in [index.d.ts](./node/lib/index.d.ts).
 | Xbox     | ❓                                        | ✅       | ❌     | ❌     |
 | WeGame     | ✅                                        | ✅       | ❌     | ❌     |
 | HoYoPlay   | ✅                                        | ✅       | ❌     | ❌     |
+| KuroGames  | ✅                                        | ✅       | ❌     | ❌     |
+| Hypergryph | ❌                                        | ✅       | ❌     | ❌     |
 
 <a name="multi-directories"></a>[1]: **Multi-directories**: is different game install locations (e.g., folders, and
 drivers).
@@ -52,6 +54,8 @@ drivers).
 | Xbox     | ❌       | ❌      | ❌         |
 | WeGame     | ❌       | ❌      | ❌         |
 | HoYoPlay   | ❌       | ❌      | ❌         |
+| KuroGames  | ❌       | ❌      | ❌         |
+| Hypergryph | ❌       | ❌      | ❌         |
 
 ### Game State support
 
@@ -68,6 +72,8 @@ drivers).
 | Xbox     | ❌         | ❌            | ❌           | ❌           | ❌              |
 | WeGame     | ✅         | ❌            | ❌           | ❌           | ❌              |
 | HoYoPlay   | ✅         | ❌            | ✅           | ❌           | ❌              |
+| KuroGames  | ✅         | ❌            | ❌           | ❌           | ❌              |
+| Hypergryph | ✅         | ❌            | ❌           | ❌           | ❌              |
 
 ### Operations
 
@@ -84,6 +90,8 @@ drivers).
 | Xbox     | ✅          | ✅                       | ✅                      |
 | WeGame     | ✅          | ✅                       | ✅                      |
 | HoYoPlay   | ✅          | ✅                       | ✅                      |
+| KuroGames  | ✅          | ✅                       | ✅                      |
+| Hypergryph | ✅          | ✅                       | ✅                      |
 
 <a name="find-game"></a>[1]: **Find Game**: you can find for a specific game passing only the `id`.
 
@@ -102,6 +110,8 @@ drivers).
 | Xbox     | ❌      | ✅             | ✅     |
 | WeGame     | ❌      | ❌             | ❌     |
 | HoYoPlay   | ❌      | ❌             | ❌     |
+| KuroGames  | ❌      | ❌             | ❌     |
+| Hypergryph | ❌      | ❌             | ❌     |
 
 <a name="get-processes"></a>[1]: **Game Processes**: return a list with all `Id` or `PID` of processes from a specific
 game.
@@ -216,3 +226,7 @@ If you are interested in contributing to the project, please take a look at the 
 
 This project is licensed under the terms of the
 [MIT license](./LICENSE).
+
+KuroGames (库洛游戏) detects installed games of registered CN launchers on Windows; IDs are catalog gameIds such as `G152`. See [KuroGames details](./docs/kurogames.md).
+
+Hypergryph (鹰角) detects installed catalog games (currently Arknights: Endfield CN) under a registered launcher's `games` directory on Windows; IDs are game appcodes. See [Hypergryph details](./docs/hypergryph.md).

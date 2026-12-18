@@ -10,7 +10,8 @@
 //! The `launcher` argument is the snake-case name used by
 //! `game_scanner::prelude::GameType::to_string`:
 //! `amazongames`, `blizzard`, `epicgames`, `gog`, `origin`,
-//! `riotgames`, `steam`, `ubisoft`, `xbox`, `wegame`, `hoyoplay`.
+//! `riotgames`, `steam`, `ubisoft`, `xbox`, `wegame`, `hoyoplay`,
+//! `kurogames`, `hypergryph`.
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
@@ -18,7 +19,7 @@ use std::os::raw::c_char;
 use game_scanner::{
     amazon, blizzard, epicgames, gog, origin,
     prelude::{Game, GameType},
-    riotgames, steam, ubisoft, wegame, hoyoplay, xbox,
+    riotgames, steam, ubisoft, wegame, hoyoplay, kurogames, hypergryph, xbox,
 };
 
 /// Releases a string previously returned by this library.
@@ -45,6 +46,8 @@ fn parse_launcher(name: &str) -> Option<GameType> {
         "xbox" => GameType::XboxGames,
         "wegame" => GameType::WeGame,
         "hoyoplay" => GameType::HoYoPlay,
+        "kurogames" => GameType::KuroGames,
+        "hypergryph" => GameType::Hypergryph,
         _ => return None,
     })
 }
@@ -69,6 +72,8 @@ pub extern "C" fn gs_list(launcher: *const c_char, out: *mut *mut c_char) -> i32
             GameType::XboxGames => xbox::games(),
             GameType::WeGame => wegame::games(),
             GameType::HoYoPlay => hoyoplay::games(),
+            GameType::KuroGames => kurogames::games(),
+            GameType::Hypergryph => hypergryph::games(),
         };
 
         match raw {
@@ -102,6 +107,8 @@ pub extern "C" fn gs_find(
             GameType::XboxGames => xbox::find(&id),
             GameType::WeGame => wegame::find(&id),
             GameType::HoYoPlay => hoyoplay::find(&id),
+            GameType::KuroGames => kurogames::find(&id),
+            GameType::Hypergryph => hypergryph::find(&id),
         };
 
         match raw {
@@ -130,6 +137,8 @@ pub extern "C" fn gs_executable(launcher: *const c_char, out: *mut *mut c_char) 
             GameType::XboxGames => xbox::executable(),
             GameType::WeGame => wegame::executable(),
             GameType::HoYoPlay => hoyoplay::executable(),
+            GameType::KuroGames => kurogames::executable(),
+            GameType::Hypergryph => hypergryph::executable(),
         };
 
         match raw {
@@ -296,6 +305,7 @@ mod tests {
         for name in [
             "amazongames", "blizzard", "epicgames", "gog",
             "origin", "riotgames", "steam", "ubisoft", "xbox", "wegame", "hoyoplay",
+            "kurogames", "hypergryph",
         ] {
             let l = parse_launcher(name).unwrap();
             assert_eq!(l.to_string(), name);
@@ -318,6 +328,20 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(text).unwrap();
         assert!(value["error"].as_str().unwrap().contains("positive decimal"));
         gs_free(out);
+    }
+
+    #[test]
+    fn kurogames_and_hypergryph_invalid_ids_return_backend_error_json() {
+        for name in ["kurogames", "hypergryph"] {
+            let launcher = CString::new(name).unwrap();
+            let id = CString::new("bad id").unwrap();
+            let mut out = std::ptr::null_mut();
+            assert_eq!(gs_find(launcher.as_ptr(), id.as_ptr(), &mut out), 2);
+            let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap();
+            let value: serde_json::Value = serde_json::from_str(text).unwrap();
+            assert!(value["error"].as_str().unwrap().contains("A-Za-z0-9"));
+            gs_free(out);
+        }
     }
 
     #[test]

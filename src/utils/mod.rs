@@ -4,3 +4,5 @@ pub mod path;
 pub mod registry;
 pub mod sqlite;
 pub mod string;
+#[cfg(windows)]
+pub mod uninstall;

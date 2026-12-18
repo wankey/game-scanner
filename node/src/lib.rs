@@ -1,6 +1,6 @@
 use neon::prelude::*;
 
-use crate::types::{amazon, blizzard, epicgames, gog, origin, riotgames, steam, ubisoft, wegame, hoyoplay};
+use crate::types::{amazon, blizzard, epicgames, gog, origin, riotgames, steam, ubisoft, wegame, hoyoplay, kurogames, hypergryph};
 
 mod manager;
 mod types;
@@ -19,6 +19,8 @@ fn main(mut context: ModuleContext) -> NeonResult<()> {
     ubisoft::init(&mut context);
     wegame::init(&mut context)?;
     hoyoplay::init(&mut context)?;
+    kurogames::init(&mut context)?;
+    hypergryph::init(&mut context)?;
 
     Ok(())
 }

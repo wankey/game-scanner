@@ -12,7 +12,9 @@ export type GameType =
   | "ubisoft"
   | "xbox"
   | "wegame"
-  | "hoyoplay";
+  | "hoyoplay"
+  | "kurogames"
+  | "hypergryph";
 
 export const ALL_GAME_TYPES: GameType[] = [
   "amazongames",
@@ -26,6 +28,8 @@ export const ALL_GAME_TYPES: GameType[] = [
   "xbox",
   "wegame",
   "hoyoplay",
+  "kurogames",
+  "hypergryph",
 ];
 
 export const LAUNCHER_LABELS: Record<GameType, string> = {
@@ -40,6 +44,8 @@ export const LAUNCHER_LABELS: Record<GameType, string> = {
   xbox: "Xbox / Microsoft Store",
   wegame: "WeGame",
   hoyoplay: "米哈游启动器 / HoYoPlay",
+  kurogames: "库洛游戏 / KuroGames",
+  hypergryph: "鹰角启动器 / Hypergryph",
 };
 
 export type Op =

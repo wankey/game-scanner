@@ -1,6 +1,6 @@
 use crate::capability::{matrix as capability_matrix, Op};
 use game_scanner::{
-    amazon, blizzard, epicgames, gog, origin, prelude::{Game, GameType}, riotgames, steam, ubisoft, wegame, hoyoplay, xbox,
+    amazon, blizzard, epicgames, gog, origin, prelude::{Game, GameType}, riotgames, steam, ubisoft, wegame, hoyoplay, kurogames, hypergryph, xbox,
 };
 use std::{collections::HashMap, path::PathBuf};
 
@@ -21,6 +21,8 @@ pub fn list_games(launcher: GameType) -> Result<Vec<Game>, String> {
         GameType::XboxGames => xbox::games(),
         GameType::WeGame => wegame::games(),
         GameType::HoYoPlay => hoyoplay::games(),
+        GameType::KuroGames => kurogames::games(),
+        GameType::Hypergryph => hypergryph::games(),
     };
     raw.map_err(|e| e.to_string())
 }
@@ -38,6 +40,8 @@ pub fn find_game(launcher: GameType, id: &str) -> Result<Game, String> {
         GameType::XboxGames => xbox::find(id),
         GameType::WeGame => wegame::find(id),
         GameType::HoYoPlay => hoyoplay::find(id),
+        GameType::KuroGames => kurogames::find(id),
+        GameType::Hypergryph => hypergryph::find(id),
     };
     raw.map_err(|e| e.to_string())
 }
@@ -55,6 +59,8 @@ pub fn launcher_executable(launcher: GameType) -> Result<PathBuf, String> {
         GameType::XboxGames => xbox::executable(),
         GameType::WeGame => wegame::executable(),
         GameType::HoYoPlay => hoyoplay::executable(),
+        GameType::KuroGames => kurogames::executable(),
+        GameType::Hypergryph => hypergryph::executable(),
     };
     raw.map_err(|e| e.to_string())
 }

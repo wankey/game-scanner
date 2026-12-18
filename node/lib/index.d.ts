@@ -116,3 +116,17 @@ export declare const hoyoplay: {
     find(id: string): Game;
     games(): Array<Game>;
 };
+
+/** Windows installed games of registered KuroGames launchers; id is the catalog gameId (e.g. G152); backend errors throw. */
+export declare const kurogames: {
+    executable(): string;
+    find(id: string): Game;
+    games(): Array<Game>;
+};
+
+/** Windows installed games under a registered Hypergryph launcher's games directory; id is the game appcode; backend errors throw. */
+export declare const hypergryph: {
+    executable(): string;
+    find(id: string): Game;
+    games(): Array<Game>;
+};
