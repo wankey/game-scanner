@@ -52,6 +52,7 @@ pub enum GameType {
     HoYoPlay,
     KuroGames,
     Hypergryph,
+    Standalone,
 }
 
 impl GameType {
@@ -70,6 +71,7 @@ impl GameType {
             Self::HoYoPlay => "hoyoplay",
             Self::KuroGames => "kurogames",
             Self::Hypergryph => "hypergryph",
+            Self::Standalone => "standalone",
         }
         .to_string()
     }
@@ -91,6 +93,7 @@ impl From<String> for GameType {
             "hoyoplay" => Self::HoYoPlay,
             "kurogames" => Self::KuroGames,
             "hypergryph" => Self::Hypergryph,
+            "standalone" => Self::Standalone,
             _ => panic!("invalid game type"),
         }
     }

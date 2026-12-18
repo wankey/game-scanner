@@ -1,0 +1,10 @@
+[
+	{
+		"type": ".sig",
+		"maxSize": 5242880
+	},
+	{
+		"type": ".utoc",
+		"maxSize": 20971520
+	}
+]

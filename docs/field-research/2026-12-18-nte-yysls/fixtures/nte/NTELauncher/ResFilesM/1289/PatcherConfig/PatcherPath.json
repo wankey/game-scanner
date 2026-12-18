@@ -1,0 +1,7 @@
+{
+	"ResRoot": "../..",
+	"Patcher": "Patcher/PatcherSDK",
+    "check_dir_list":["Client/WindowsNoEditor/HT/Content/Paks","Client/WindowsNoEditor/HT/Content/PatchPaks","Client/WindowsNoEditor/HT/Content/TagPatchPaks"],
+	"removeList":[]
+	
+}

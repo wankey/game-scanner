@@ -11,7 +11,7 @@
 //! `game_scanner::prelude::GameType::to_string`:
 //! `amazongames`, `blizzard`, `epicgames`, `gog`, `origin`,
 //! `riotgames`, `steam`, `ubisoft`, `xbox`, `wegame`, `hoyoplay`,
-//! `kurogames`, `hypergryph`.
+//! `kurogames`, `hypergryph`, `standalone`.
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
@@ -19,7 +19,7 @@ use std::os::raw::c_char;
 use game_scanner::{
     amazon, blizzard, epicgames, gog, origin,
     prelude::{Game, GameType},
-    riotgames, steam, ubisoft, wegame, hoyoplay, kurogames, hypergryph, xbox,
+    riotgames, steam, ubisoft, wegame, hoyoplay, kurogames, hypergryph, standalone, xbox,
 };
 
 /// Releases a string previously returned by this library.
@@ -48,6 +48,7 @@ fn parse_launcher(name: &str) -> Option<GameType> {
         "hoyoplay" => GameType::HoYoPlay,
         "kurogames" => GameType::KuroGames,
         "hypergryph" => GameType::Hypergryph,
+        "standalone" => GameType::Standalone,
         _ => return None,
     })
 }
@@ -74,6 +75,7 @@ pub extern "C" fn gs_list(launcher: *const c_char, out: *mut *mut c_char) -> i32
             GameType::HoYoPlay => hoyoplay::games(),
             GameType::KuroGames => kurogames::games(),
             GameType::Hypergryph => hypergryph::games(),
+            GameType::Standalone => standalone::games(),
         };
 
         match raw {
@@ -109,6 +111,7 @@ pub extern "C" fn gs_find(
             GameType::HoYoPlay => hoyoplay::find(&id),
             GameType::KuroGames => kurogames::find(&id),
             GameType::Hypergryph => hypergryph::find(&id),
+            GameType::Standalone => standalone::find(&id),
         };
 
         match raw {
@@ -139,6 +142,7 @@ pub extern "C" fn gs_executable(launcher: *const c_char, out: *mut *mut c_char) 
             GameType::HoYoPlay => hoyoplay::executable(),
             GameType::KuroGames => kurogames::executable(),
             GameType::Hypergryph => hypergryph::executable(),
+            GameType::Standalone => standalone::executable(),
         };
 
         match raw {
@@ -305,7 +309,7 @@ mod tests {
         for name in [
             "amazongames", "blizzard", "epicgames", "gog",
             "origin", "riotgames", "steam", "ubisoft", "xbox", "wegame", "hoyoplay",
-            "kurogames", "hypergryph",
+            "kurogames", "hypergryph", "standalone",
         ] {
             let l = parse_launcher(name).unwrap();
             assert_eq!(l.to_string(), name);
@@ -342,6 +346,25 @@ mod tests {
             assert!(value["error"].as_str().unwrap().contains("A-Za-z0-9"));
             gs_free(out);
         }
+    }
+
+    #[test]
+    fn standalone_unknown_id_and_executable_return_backend_error_json() {
+        let launcher = CString::new("standalone").unwrap();
+        let id = CString::new("unknown.game").unwrap();
+        let mut out = std::ptr::null_mut();
+        assert_eq!(gs_find(launcher.as_ptr(), id.as_ptr(), &mut out), 2);
+        let text = unsafe { CStr::from_ptr(out) }.to_str().unwrap();
+        let value: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert!(value["error"].as_str().unwrap().contains("not found"));
+        gs_free(out);
+
+        let mut exe_out = std::ptr::null_mut();
+        assert_eq!(gs_executable(launcher.as_ptr(), &mut exe_out), 2);
+        let exe_text = unsafe { CStr::from_ptr(exe_out) }.to_str().unwrap();
+        let exe_val: serde_json::Value = serde_json::from_str(exe_text).unwrap();
+        assert!(exe_val["error"].as_str().unwrap().contains("single launcher"));
+        gs_free(exe_out);
     }
 
     #[test]

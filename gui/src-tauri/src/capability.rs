@@ -23,6 +23,9 @@ pub enum Op {
 pub fn supports(launcher: GameType, op: Op) -> bool {
     use GameType::*;
     use Op::*;
+    if launcher == Standalone {
+        return matches!(op, List | Find);
+    }
     if matches!(launcher, WeGame | HoYoPlay | KuroGames | Hypergryph) {
         return matches!(op, List | Find | Executable);
     }
@@ -51,7 +54,7 @@ pub fn matrix() -> HashMap<String, Vec<Op>> {
     use GameType::*;
     let all_ops = [Op::List, Op::Find, Op::Executable, Op::Install, Op::Launch, Op::Uninstall, Op::Processes, Op::Close];
     let mut out = HashMap::new();
-    for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph] {
+    for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph, Standalone] {
         let ops = all_ops.iter().copied().filter(|op| supports(launcher, *op)).collect();
         out.insert(launcher.to_string(), ops);
     }
@@ -90,17 +93,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn standalone_supports_only_list_and_find() {
+        assert_eq!(matrix().get("standalone").unwrap(), &[Op::List, Op::Find]);
+        for op in [Op::Executable, Op::Install, Op::Launch, Op::Uninstall, Op::Processes, Op::Close] {
+            assert!(!supports(Standalone, op));
+        }
+    }
+
     // --- Every launcher: list / find / executable / launch ---
     #[test]
     fn every_launcher_supports_list() {
-        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph] {
+        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph, Standalone] {
             assert!(supports(launcher, Op::List), "{:?} should support List", launcher);
         }
     }
 
     #[test]
     fn every_launcher_supports_find() {
-        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph] {
+        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph, Standalone] {
             assert!(supports(launcher, Op::Find), "{:?} should support Find", launcher);
         }
     }
@@ -170,11 +181,11 @@ mod tests {
     #[test]
     fn matrix_contains_all_eleven_launchers() {
         let m = matrix();
-        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph] {
+        for launcher in [AmazonGames, Blizzard, EpicGames, GOG, Origin, RiotGames, Steam, Ubisoft, XboxGames, WeGame, HoYoPlay, KuroGames, Hypergryph, Standalone] {
             let key = launcher.to_string();
             assert!(m.contains_key(&key), "matrix missing {:?}", launcher);
         }
-        assert_eq!(m.len(), 13);
+        assert_eq!(m.len(), 14);
     }
 
     #[test]

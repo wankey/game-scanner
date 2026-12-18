@@ -1,0 +1,6 @@
+{
+	"installByPatcherSdk": true,
+    "gameHasPatcher":false,
+    "updateResFirst":true,
+    "clientWillUpdateRes":false	
+}

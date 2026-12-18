@@ -10,3 +10,4 @@ pub mod wegame;
 pub mod hoyoplay;
 pub mod kurogames;
 pub mod hypergryph;
+pub mod standalone;

@@ -130,3 +130,10 @@ export declare const hypergryph: {
     find(id: string): Game;
     games(): Array<Game>;
 };
+
+/** Windows standalone single-game launchers (e.g. perfectworld.1289, netease.h72); executable() always throws; backend errors throw. */
+export declare const standalone: {
+    executable(): string;
+    find(id: string): Game;
+    games(): Array<Game>;
+};
