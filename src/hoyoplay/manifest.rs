@@ -20,8 +20,10 @@ fn read(path: &Path) -> Result<Vec<u8>> {
 
 fn committed(bytes: &[u8], sub_channels: &[&str]) -> Result<bool> {
     let text = std::str::from_utf8(bytes).map_err(|_| invalid("Invalid config encoding"))?;
+    // Repeated [General] sections are merged (observed: the launcher appended a
+    // second one to a ZZZ config.ini). A key repeated with the same value is
+    // harmless; conflicting values stay ambiguous and are rejected.
     let mut general = false;
-    let mut seen_general = false;
     let mut values = HashMap::new();
     for line in text.trim_start_matches('\u{feff}').lines() {
         let line = line.trim();
@@ -30,10 +32,6 @@ fn committed(bytes: &[u8], sub_channels: &[&str]) -> Result<bool> {
         }
         if line.starts_with('[') && line.ends_with(']') {
             general = line == "[General]";
-            if general && seen_general {
-                return Err(invalid("Duplicate General section"));
-            }
-            seen_general |= general;
             continue;
         }
         if !general {
@@ -43,10 +41,12 @@ fn committed(bytes: &[u8], sub_channels: &[&str]) -> Result<bool> {
             .split_once('=')
             .ok_or_else(|| invalid("Malformed General entry"))?;
         let key = key.trim();
-        if matches!(key, "game_version" | "channel" | "sub_channel")
-            && values.insert(key, value.trim()).is_some()
-        {
-            return Err(invalid("Duplicate installation field"));
+        if !matches!(key, "game_version" | "channel" | "sub_channel") {
+            continue;
+        }
+        let value = value.trim();
+        if values.insert(key, value).is_some_and(|previous| previous != value) {
+            return Err(invalid("Conflicting installation field"));
         }
     }
     let version = values.get("game_version").copied().unwrap_or_default();
@@ -112,4 +112,52 @@ pub(super) fn installed(root: &Path, exe: &str, sub_channels: &[&str]) -> Result
         }
     }
     Err(invalid("HoYoPlay installation changed during scanning"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::committed;
+
+    const CN: &[&str] = &["1"];
+
+    #[test]
+    fn repeated_general_sections_are_merged() {
+        let appended = "[General]
+game_version=2.4.0
+channel=1
+sub_channel=1
+                        [General]
+cps=hyp_mihoyo
+channel=1
+";
+        assert!(committed(appended.as_bytes(), CN).unwrap());
+        let split = "[General]
+game_version=2.4.0
+[Other]
+channel=9
+[General]
+channel=1
+sub_channel=1";
+        assert!(committed(split.as_bytes(), CN).unwrap());
+    }
+
+    #[test]
+    fn conflicting_repeated_fields_are_rejected() {
+        for ini in [
+            "[General]
+game_version=2.4.0
+channel=1
+sub_channel=1
+[General]
+game_version=2.5.0",
+            "[General]
+game_version=2.4.0
+channel=1
+sub_channel=1
+[General]
+sub_channel=0",
+        ] {
+            assert!(committed(ini.as_bytes(), CN).is_err(), "{ini}");
+        }
+    }
 }

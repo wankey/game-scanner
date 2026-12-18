@@ -43,7 +43,7 @@ Node 使用 `scanner.hoyoplay.games()/find(id)/executable()`；C FFI 继续使�
 
 ## 检测规则
 
-从当前用户 `Software\miHoYo\HYP\1_1\<biz>` 获取匹配的 GameBiz 和实际 GameInstallPath，核验 config.ini 中非空 game_version、匹配渠道，以及上述来源给出的非空启动文件。读取后重新核验注册信息和配置。32/64 位视图去重，Game.id 使用 GameBiz，Game.path 为游戏目录。重复有效路径按稳定顺序处理。
+从当前用户 `Software\miHoYo\HYP\1_1\<biz>` 获取匹配的 GameBiz 和实际 GameInstallPath，核验 config.ini 中非空 game_version、匹配渠道（重复的 [General] 段会合并，同一字段值相同可接受、值冲突则跳过该游戏；2026-12-18 实机见绝区零 config.ini 末尾被追加了第二个 [General]），以及上述来源给出的非空启动文件。读取后重新核验注册信息和配置。32/64 位视图去重，Game.id 使用 GameBiz，Game.path 为游戏目录。重复有效路径按稳定顺序处理。
 
 只读取登记目录，不扫描磁盘或执行游戏/启动器。不要求客户端进程存在。启动器可执行路径独立定位，启动器被删除不必然影响已有游戏检测。
 
